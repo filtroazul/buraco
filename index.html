@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>a subida</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{
+    width:100%; height:100%;
+    background:#04050a;
+    overflow:hidden;
+    touch-action:none;
+    overscroll-behavior:none;
+    -webkit-user-select:none; user-select:none;
+    font-family:'EB Garamond', Georgia, serif;
+  }
+  #cena{ position:fixed; inset:0; display:block; }
+
+  /* ---------- tela de início ---------- */
+  #inicio{
+    position:fixed; inset:0; z-index:30;
+    background:radial-gradient(ellipse at 50% 120%, #0b0e18 0%, #04050a 65%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:2.2rem; padding:2rem;
+    transition:opacity 2.4s ease;
+  }
+  #inicio.some{ opacity:0; pointer-events:none; }
+  #inicio h1{
+    color:#e9e6dd; font-weight:400; letter-spacing:.35em; text-indent:.35em;
+    font-size:clamp(28px, 8vw, 46px);
+    text-shadow:0 0 30px rgba(233,230,221,.35);
+    opacity:0; animation:nasce 3s ease .4s forwards;
+  }
+  #inicio p{
+    color:#8b8a93; font-style:italic; font-size:clamp(15px, 4.2vw, 18px);
+    text-align:center; max-width:26ch; line-height:1.6;
+    opacity:0; animation:nasce 3s ease 1.4s forwards;
+  }
+  #btn-subir{
+    font-family:inherit; font-style:italic;
+    font-size:clamp(16px, 4.4vw, 19px);
+    color:#e9e6dd; background:transparent;
+    border:1px solid rgba(233,230,221,.35); border-radius:999px;
+    padding:.85em 2.6em; cursor:pointer;
+    letter-spacing:.12em;
+    box-shadow:0 0 24px rgba(233,230,221,.10), inset 0 0 14px rgba(233,230,221,.05);
+    transition:box-shadow 1.2s ease, border-color 1.2s ease, transform .25s cubic-bezier(.32,.72,0,1);
+    opacity:0; animation:nasce 3s ease 2.4s forwards;
+  }
+  #btn-subir:active{ transform:scale(.96); }
+  @keyframes nasce{ from{ opacity:0; transform:translateY(14px); } to{ opacity:1; transform:none; } }
+
+  /* ---------- textos da jornada (cartela legível) ---------- */
+  #texto{
+    position:fixed; left:50%; transform:translateX(-50%);
+    top:calc(var(--safe-t) + 8px);
+    z-index:20; width:min(94vw, 34rem);
+    color:#fbf8ef; text-align:center;
+    font-size:clamp(18px, 5vw, 23px);
+    font-style:normal; font-weight:600; line-height:1.48;
+    letter-spacing:.01em;
+    background:rgba(4,6,12,.78);
+    border:1px solid rgba(233,230,221,.2);
+    border-radius:20px;
+    padding:.8em .95em;
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    box-shadow:0 8px 40px rgba(0,0,0,.45);
+    opacity:0; transition:opacity 1.4s ease;
+    pointer-events:none; white-space:pre-line;
+  }
+  #texto.escuro{
+    color:#1d1913;
+    background:rgba(246,241,230,.85);
+    border-color:rgba(36,31,24,.18);
+    box-shadow:0 8px 40px rgba(120,110,90,.3);
+  }
+  #texto.mostra{ opacity:1; }
+
+  #dica{
+    position:fixed; left:50%; transform:translateX(-50%);
+    bottom:calc(var(--safe-b) + 3.2dvh);
+    z-index:20; color:rgba(239,236,227,.85);
+    font-size:clamp(13px, 3.8vw, 15px); font-style:normal; font-weight:500; letter-spacing:.06em;
+    text-shadow:0 1px 10px rgba(0,0,0,.8);
+    opacity:0; transition:opacity 1.4s ease; pointer-events:none;
+  }
+  #dica.escuro{ color:rgba(43,38,32,.85); text-shadow:0 1px 10px rgba(240,234,220,.8); }
+  #dica.mostra{ opacity:1; animation:pulsa 2.8s ease-in-out infinite; }
+  @keyframes pulsa{ 0%,100%{ opacity:.95; } 50%{ opacity:.4; } }
+
+  /* ---------- botão de som (embaixo no centro, longe do balão de texto) ---------- */
+  #som{
+    position:fixed; bottom:calc(var(--safe-b) + 42px); left:50%; margin-left:-20px; z-index:40;
+    width:40px; height:40px; border-radius:999px;
+    background:rgba(10,12,20,.35); border:1px solid rgba(233,230,221,.22);
+    color:rgba(233,230,221,.8); font-size:17px; line-height:38px; text-align:center;
+    cursor:pointer; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    opacity:0; transition:opacity 1.5s ease; font-family:Georgia, serif;
+  }
+  #som.mostra{ opacity:1; }
+
+  /* ---------- controles de toque (joystick + pulo) ---------- */
+  #joy{
+    position:fixed;
+    left:calc(env(safe-area-inset-left, 0px) + 24px);
+    bottom:calc(var(--safe-b) + 24px);
+    width:110px; height:110px; border-radius:50%;
+    border:1px solid rgba(233,230,221,.22);
+    background:rgba(10,12,20,.28);
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    z-index:35; display:none; touch-action:none;
+  }
+  #joy-stick{
+    position:absolute; left:50%; top:50%;
+    width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:50%;
+    background:rgba(240,236,226,.8);
+    box-shadow:0 0 20px rgba(240,236,226,.45);
+    pointer-events:none;
+  }
+  #btn-pulo{
+    position:fixed;
+    right:calc(env(safe-area-inset-right, 0px) + 26px);
+    bottom:calc(var(--safe-b) + 40px);
+    width:80px; height:80px; border-radius:50%;
+    border:1px solid rgba(233,230,221,.28);
+    background:rgba(10,12,20,.28);
+    color:#e9e6dd; font-family:inherit; font-style:italic;
+    font-size:16px; letter-spacing:.06em;
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    z-index:35; display:none; touch-action:none; cursor:pointer;
+    transition:transform .15s cubic-bezier(.32,.72,0,1), background .3s ease;
+  }
+  #btn-pulo:active{ transform:scale(.92); background:rgba(240,236,226,.16); }
+  body.toque-ativo #joy, body.toque-ativo #btn-pulo{ display:block; }
+  body.toque-ativo #dica{ bottom:calc(var(--safe-b) + 152px); }
+
+  #fim{
+    position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
+    z-index:25; color:#2b2620; font-style:italic; text-align:center;
+    font-size:clamp(15px, 4vw, 18px); letter-spacing:.2em;
+    text-shadow:0 0 14px rgba(240,234,220,.9);
+    opacity:0; transition:opacity 3s ease; pointer-events:none;
+  }
+  #fim.mostra{ opacity:.8; }
+  #fim .toca{
+    display:inline-block; margin-top:1.2em;
+    font-size:.72em; letter-spacing:.08em;
+    animation:pulsa 2.8s ease-in-out infinite;
+  }
+
+  /* ---------- a carta escondida (depois do fim) ---------- */
+  #carta{
+    position:fixed; inset:0; z-index:45;
+    background:rgba(242,238,228,.97);
+    display:flex; overflow-y:auto;
+    opacity:0; pointer-events:none;
+    transition:opacity 2.4s ease;
+    touch-action:pan-y;
+  }
+  #carta.mostra{ opacity:1; pointer-events:auto; }
+  #carta-inner{
+    margin:auto; max-width:34rem;
+    padding:calc(var(--safe-t) + 9dvh) 8vw calc(var(--safe-b) + 9dvh);
+    color:#1d1913; font-style:normal; font-weight:500;
+    font-size:clamp(17px, 4.9vw, 21px); line-height:1.75;
+  }
+  #carta-inner p{ margin-bottom:1.15em; }
+  #carta-inner .ass{ text-align:right; margin-top:1.8em; opacity:.75; font-style:italic; }
+</style>
+</head>
+<body>
+<canvas id="cena"></canvas>
+
+<div id="inicio">
+  <h1>a subida</h1>
+  <p>tem um caminho aqui que só você conhece de cor.</p>
+  <button id="btn-subir">subir</button>
+</div>
+
+<div id="texto"></div>
+<div id="dica"></div>
+<div id="fim">fim.<br><span style="letter-spacing:.05em">(ou só o lado de cima do começo)</span><br><span class="toca">toca mais uma vez</span></div>
+
+<div id="carta"><div id="carta-inner">
+  <p>se um dia você duvidar, e achar que por qualquer coisa eu te odiaria... eu meio que te odeio, sabia?</p>
+  <p>eu te odeio porque eu te amo. te odeio porque uma risadinha, essa, essa mesma que você tá dando agora, é a que me deixa louco. é a que ecoa toda vez que eu vou deitar, e a que vai ecoar em todas as memórias que eu ainda nem fiz.</p>
+  <p>te odeio justamente porque você me tirou do meu posto de insignificância e me deu significância, ao ponto de me dar o gosto de adorar tanto alguém.</p>
+  <p>e sim, a palavra "odiar" contém ironia. seria impossível isso acontecer.</p>
+  <p>eu tenho a necessidade descabida de te amar na mesma intensidade da sua vontade, e isso não vai mudar. você me deu essa viciante sensação de ser amado. e, por fim, aumentou a minha vontade de existir.</p>
+  <p class="ass">de quem te viu subir.</p>
+</div></div>
+
+<button id="som" aria-label="som">&#9834;</button>
+<div id="joy"><div id="joy-stick"></div></div>
+<button id="btn-pulo" aria-label="pular">pular</button>
+
+<audio id="musica" src="musica.mp3" loop preload="auto"></audio>
+
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+/* ==========================================================
+   a subida (2.5D)
+   plataforma de ladinho, fácil de jogar: uma alma reluzente
+   branca pula de pedra em pedra subindo um poço escuro em
+   zigue-zague. as pedras acendem quando ela pisa. no alto,
+   amanhece, e ela encontra a silhueta preta dela mesma,
+   a que ficou. e estende a mão de volta.
+   ========================================================== */
+
+/* ---------- TEXTOS (edite à vontade, use \n pra quebrar linha) ---------- */
+const TOPO = 78; // altura total do poço
+
+const TEXTOS_SUBIDA = [
+  { y: 4,  t: "bom, havia um buraco.\ne nesse buraco guardava a promessa de um lado de cima, que é\nvocê." },
+  { y: 10, t: "repare que não desce luz nenhuma lá de cima.\né a pedra que acende quando você pisa.\nsempre foi assim. você chega, e o lugar melhora de cor afinal é seu dom natural." },
+  { y: 16, t: "você tem a mania de achar que tá só se virando.\ne por um tempo foi isso. mas algo maior estava guardado pra ti..." },
+  { y: 22, t: "cada desvio que pareceu tempo perdido tava só te desenhando o mapa.\ne finalmente eu pude ver aquilo que procurei por tanto tempo." },
+  { y: 28, t: "tem quem lute diariamente desacreditando das próprias esperanças.\n mas você é o que me faz rir no fim do dia,\npercebendo o quão especial você é." },
+  { y: 34, t: "e a tua risada, hein.\nchega antes de você e fica depois que você sai.\naté as pedras daqui guardam o eco." },
+  { y: 41, t: "ninguém aplaudiu essas alturas todas, eu sei.\nmas eu tava vendo. desse escuro aqui, eu sempre te vi." },
+  { y: 47, t: "você cuida dos outros com um capricho que ninguém te ensinou.\nquem recebe acha que é fácil.\neu vi o preço, e vi você pagar sorrindo." },
+  { y: 53, t: "cecília cantava porque o instante existe.\nvocê sobe assim: não pra provar nada.\nsó porque lá em cima existe." },
+  { y: 59, t: "tá vendo clareando? não é o céu te fazendo favor.\né reflexo de tudo que você moldou até aqui. o dia amanhece porque você tá chegando perto." },
+  { y: 65, t: "dante levou cem cantos pra rever as estrelas.\nsó se esqueceu de rever a estrela que reside em ti.\ne você ainda jurou que não é tudo isso?" },
+  { y: 71, t: "lá em cima tem campo, tem sol baixo,\ne tem alguém segurando as palavras a vida inteira antes de te ver,\nsó esperando você chegar." },
+];
+
+/* o encontro é o texto do iagho, "a garota sem rosto", inteiro e sem alterações
+   (só typos de digitação corrigidos), repartido em cartelas que avançam no toque */
+const TEXTOS_ENCONTRO = [
+  "e no fim da pedra tem alguém te esperando.\n\né ele. o de preto. o que acreditou que te acharia.\ne ele tem uma coisa pra te dizer...",
+  "a garota sem rosto.\n\nmadrugada, você invade meus sonhos, você invade o profundo do imaginário, andando de mãos dadas na calçada ou escrevendo sobre nós no seu diário.",
+  "eu vejo seu vestido balançar assim como seu cabelo, igual a moldura do seu sorriso que se desenha.\neu vejo seu vestido balançar, e exala o seu brilho único.",
+  "seu cílio, seu olhar e meus olhos te fitam, aquela misteriosa face em que eu já vi diversas vezes sem rosto no meu sonho.\nseria só efeito da boemia?",
+  "você corre em uma montanha cheia de dentes de leão, e em ti escuto meu nome ecoando.\ne em ti eu não vi mais ego, orgulho ou barreiras que construí ao longo do tempo...",
+  "mas, aí na sua visão, vi uma poesia recitada ainda em sua infância sobre um certo alguém que agarrava a sua mão em situações tristes. ",
+];
+
+const TEXTO_FINAL = "e finalmente encontrei essa silhueta misteriosa...";
+
+/* o "fim." só aparece depois que o texto final terminou de digitar E deu tempo de ler tudo */
+const LEITURA_FINAL = 2.2 + TEXTO_FINAL.length*0.026 + TEXTO_FINAL.length*0.062 + 3;
+
+const DICA_SUBIDA_TOQUE  = "segue o vagalume. joystick anda, botão pula.";
+const DICA_SUBIDA_PC     = "segue o vagalume. setas andam, espaço pula.";
+const DICA_TOQUE    = "toca pra continuar";
+const DICA_CAMINHAR = "vai até ele";
+
+/* ---------- parâmetros de depuração (?y=40  ?fase=cima) ---------- */
+const params = new URLSearchParams(location.search);
+const DEBUG_Y    = parseFloat(params.get('y'));
+const DEBUG_FASE = params.get('fase');
+
+/* ---------- elementos ---------- */
+const elInicio = document.getElementById('inicio');
+const elTexto  = document.getElementById('texto');
+const elDica   = document.getElementById('dica');
+const elFim    = document.getElementById('fim');
+const elCarta  = document.getElementById('carta');
+const elSom    = document.getElementById('som');
+const musica   = document.getElementById('musica');
+
+/* ---------- renderizador ---------- */
+const canvas = document.getElementById('cena');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+const cena = new THREE.Scene();
+const COR_NOITE = new THREE.Color('#04050a');
+const COR_DIA   = new THREE.Color('#e7e0d2');
+cena.background = COR_NOITE.clone();
+cena.fog = new THREE.FogExp2(COR_NOITE.clone(), 0.03);
+
+const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 600);
+
+function redimensiona(){
+  const w = window.innerWidth;
+  const h = (window.visualViewport ? window.visualViewport.height : window.innerHeight);
+  renderer.setSize(w, h, false);
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+redimensiona();
+window.addEventListener('resize', redimensiona);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', redimensiona);
+window.addEventListener('orientationchange', () => setTimeout(redimensiona, 350));
+
+/* ---------- luzes ---------- */
+const luzAmbiente = new THREE.HemisphereLight('#25304a', '#05060a', 0.35);
+cena.add(luzAmbiente);
+
+// a luz é dela: um ponto de luz que anda com a alma
+const luzAlma = new THREE.PointLight('#fff3df', 26, 45, 2);
+cena.add(luzAlma);
+
+// o amanhecer (só acende lá em cima)
+const luzDia = new THREE.DirectionalLight('#ffeecf', 0);
+luzDia.position.set(30, 80, 40);
+cena.add(luzDia);
+
+/* ---------- geometria compartilhada ---------- */
+const geoPedra = new THREE.IcosahedronGeometry(1, 0);
+const matPedra = new THREE.MeshPhongMaterial({ color:'#ffffff', flatShading:true, shininess:6 });
+const tmpM = new THREE.Matrix4();
+const tmpP = new THREE.Vector3();
+const tmpQ = new THREE.Quaternion();
+const tmpS = new THREE.Vector3();
+const tmpE = new THREE.Euler();
+const corBase = new THREE.Color();
+
+/* ---------- paredes do poço (fundo e laterais, 2.5D) ---------- */
+const matrizes = [];
+const cores = [];
+function poeRocha(x, y, z, esc){
+  tmpP.set(x, y, z);
+  tmpS.set(esc*(0.7+Math.random()*0.7), esc*(0.7+Math.random()*0.7), esc*(0.7+Math.random()*0.7));
+  tmpE.set(Math.random()*Math.PI, Math.random()*Math.PI, Math.random()*Math.PI);
+  tmpQ.setFromEuler(tmpE);
+  tmpM.compose(tmpP, tmpQ, tmpS);
+  matrizes.push(tmpM.clone());
+  const tom = 0.10 + Math.random()*0.10;
+  cores.push(corBase.setRGB(tom*0.9, tom*0.95, tom*1.25).clone());
+}
+for (let y=-8; y<TOPO-2; y+=2.0){
+  // parede do fundo
+  for (let i=0; i<5; i++){
+    poeRocha(-11 + Math.random()*22, y + (Math.random()-0.5)*1.6, -4.5 - Math.random()*5.5, 1.8 + Math.random()*2.2);
+  }
+  // paredes laterais (sempre atrás do plano dela)
+  poeRocha(-11.5 - Math.random()*2.5, y, -4 + Math.random()*3, 2.0 + Math.random()*2.2);
+  poeRocha( 11.5 + Math.random()*2.5, y, -4 + Math.random()*3, 2.0 + Math.random()*2.2);
+}
+const pedras = new THREE.InstancedMesh(geoPedra, matPedra, matrizes.length);
+for (let i=0; i<matrizes.length; i++){
+  pedras.setMatrixAt(i, matrizes[i]);
+  pedras.setColorAt(i, cores[i]);
+}
+cena.add(pedras);
+
+/* ---------- as plataformas: zigue-zague fácil ---------- */
+const plataformas = []; // { x, topY, meia, alt, idx }
+
+// a base, onde ela acorda
+plataformas.push({ x: 0, topY: 0.5, meia: 5.0, alt: 4 });
+
+{
+  /* escada uniforme: passos sempre iguais, só vira quando encosta na parede.
+     o dy é calculado pra ÚLTIMA pedra cair EXATAMENTE em TOPO (sem degrau surpresa). */
+  const Y_INI = 2.1;
+  const PASSO_X = 2.3, MEIA = 1.45, ALT = 1.15;
+  const passos = Math.ceil((TOPO - Y_INI) / 1.5);
+  const dy = (TOPO - Y_INI) / passos; // ~1.49, sempre alcançável
+  let x = 0, dir = 1;
+  for (let i = 0; i <= passos; i++){
+    /* dá o passo ANTES da primeira pedra também: ela nasce no meio da base,
+       e a primeira pedra fica ao lado, nunca em cima dela */
+    if (x + dir*PASSO_X > 7.5 || x + dir*PASSO_X < -7.5) dir = -dir;
+    x += dir*PASSO_X;
+    plataformas.push({ x, topY: Y_INI + i*dy, meia: MEIA, alt: ALT });
+  }
+}
+
+const geoColuna = new THREE.CylinderGeometry(0.92, 1.18, 1, 7);
+const matColuna = new THREE.MeshPhongMaterial({ color:'#ffffff', flatShading:true, shininess:8 });
+const colunas = new THREE.InstancedMesh(geoColuna, matColuna, plataformas.length);
+const corColunaBase = [];
+for (let i=0; i<plataformas.length; i++){
+  const p = plataformas[i];
+  p.idx = i;
+  tmpP.set(p.x, p.topY - p.alt/2, 0);
+  tmpE.set(0, Math.random()*Math.PI*2, 0);
+  tmpQ.setFromEuler(tmpE);
+  tmpS.set(p.meia, p.alt, Math.min(p.meia, 2.2));
+  tmpM.compose(tmpP, tmpQ, tmpS);
+  colunas.setMatrixAt(i, tmpM);
+  const tom = 0.085 + Math.random()*0.055;
+  const c = corBase.setRGB(tom*0.95, tom, tom*1.18).clone();
+  colunas.setColorAt(i, c);
+  corColunaBase.push(c);
+}
+cena.add(colunas);
+
+/* ---------- cristais que piscam nas paredes ---------- */
+const geoCristal = new THREE.OctahedronGeometry(0.22, 0);
+const matCristal = new THREE.MeshBasicMaterial({ color:'#ffffff' });
+const N_CRISTAIS = 70;
+const cristais = new THREE.InstancedMesh(geoCristal, matCristal, N_CRISTAIS);
+const faseCristal = [];
+for (let i=0; i<N_CRISTAIS; i++){
+  const y = Math.random()*TOPO;
+  tmpP.set(-10 + Math.random()*20, y, -3 - Math.random()*3);
+  tmpQ.identity(); tmpS.setScalar(0.6+Math.random());
+  tmpM.compose(tmpP, tmpQ, tmpS);
+  cristais.setMatrixAt(i, tmpM);
+  cristais.setColorAt(i, new THREE.Color('#223046'));
+  faseCristal.push({ y, fase: Math.random()*Math.PI*2 });
+}
+cena.add(cristais);
+
+/* ---------- brilhos tímidos nas bocas das galerias (ramificações) ---------- */
+function texturaBrilho(){
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(64,64,0, 64,64,64);
+  grad.addColorStop(0, 'rgba(255,244,220,1)');
+  grad.addColorStop(0.35, 'rgba(255,240,214,0.35)');
+  grad.addColorStop(1, 'rgba(255,240,214,0)');
+  g.fillStyle = grad; g.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+const texBrilho = texturaBrilho();
+for (let i=0; i<7; i++){
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({
+    map:texBrilho, color:'#3c3a4e', transparent:true, opacity:0.5,
+    blending:THREE.AdditiveBlending, depthWrite:false
+  }));
+  s.position.set(-9 + Math.random()*18, 8 + i*10 + Math.random()*5, -5.5);
+  s.scale.setScalar(6);
+  cena.add(s);
+}
+
+/* ==========================================================
+   A ALMA: silhueta articulada, desenhada quadro a quadro
+   ========================================================== */
+const CV_W = 256, CV_H = 512;
+const PE_CANVAS = 470; // onde ficam os pés no canvas
+
+function desenhaFigura(g, p){
+  /* p: facing(±1) cor brilho s(0..1 andar) fase ar(0..1) vy lean t(tempo) masc(true=silhueta masculina) */
+  const masc = !!p.masc;
+  g.clearRect(0, 0, CV_W, CV_H);
+  g.save();
+  if (p.facing < 0){ g.translate(CV_W, 0); g.scale(-1, 1); }
+  g.fillStyle = p.cor; g.strokeStyle = p.cor;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  if (p.brilho > 0){ g.shadowColor = p.cor; g.shadowBlur = p.brilho; }
+
+  const mix = (a, b) => a + (b - a) * p.ar;
+
+  const respira = Math.sin(p.t*1.6) * 2 * (1 - p.s);
+  const bob = Math.sin(p.fase*2) * 3.2 * p.s;
+
+  const hipX = 128, hipY = 330 + bob + respira*0.5;
+  const lean = p.lean + p.ar*0.10;
+  const shX = hipX + lean*46;
+  const shY = 218 + bob*0.7 + respira;
+  const headX = shX + lean*20, headY = shY - 46;
+
+  const A = 0.62 * p.s;
+  const legF  = mix(Math.sin(p.fase) * A,            1.25);
+  const kneF  = mix(Math.max(0, Math.sin(p.fase+2.2)) * 0.95 * p.s, 1.75);
+  const legB  = mix(Math.sin(p.fase+Math.PI) * A,   -0.55);
+  const kneB  = mix(Math.max(0, Math.sin(p.fase+Math.PI+2.2)) * 0.95 * p.s, 0.35);
+  const swayB = Math.sin(p.t*1.4) * 0.05 * (1 - p.s);
+  const armF  = mix(Math.sin(p.fase+Math.PI) * A * 0.8 + swayB,  1.35 + Math.sin(p.t*7)*0.08);
+  const armB  = mix(Math.sin(p.fase) * A * 0.8 - swayB,         -1.05 + Math.cos(p.t*7)*0.08);
+  const cotov = mix(0.20 + 0.28*p.s, 0.2);
+
+  function membro(x0, y0, l1, l2, a1, a2, w, mao){
+    const x1 = x0 + Math.sin(a1)*l1, y1 = y0 + Math.cos(a1)*l1;
+    const x2 = x1 + Math.sin(a2)*l2, y2 = y1 + Math.cos(a2)*l2;
+    g.lineWidth = w;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    if (mao){ g.beginPath(); g.arc(x2, y2, mao, 0, Math.PI*2); g.fill(); }
+    return [x2, y2];
+  }
+
+  // ---- cabelo longo (atrás de tudo), fluindo contra o movimento ----
+  if (!masc){
+    const flui = Math.sin(p.t*2.3) * 8 + p.s*12 + p.ar*18;
+    g.beginPath();
+    g.moveTo(headX + 8, headY - 20);
+    g.bezierCurveTo(headX - 26, headY - 36 + flui*0.15, headX - 54 - flui*0.6, headY + 14, headX - 50 - flui, headY + 68 + flui*0.3);
+    g.bezierCurveTo(headX - 48 - flui*1.1, headY + 100 + flui*0.4, headX - 40 - flui*0.8, headY + 122 + flui*0.5, headX - 34 - flui*0.6, headY + 132 + flui*0.5);
+    g.bezierCurveTo(headX - 34 - flui*0.3, headY + 96, headX - 26, headY + 40, headX - 8, headY + 2);
+    g.closePath(); g.fill();
+  }
+
+  const ombro = masc ? 14 : 10;
+
+  // ---- perna de trás ----
+  membro(hipX - 8, hipY - 2, 74, 64, legB - 0.05*(1-p.s), legB - kneB, masc ? 17 : 15);
+
+  // ---- saia evasê balançando (só ela) ----
+  if (!masc){
+    const ondSaia = Math.sin(p.t*2.6)*5 + lean*-24 - p.ar*10;
+    g.beginPath();
+    g.moveTo(hipX - 13, hipY - 16);
+    g.bezierCurveTo(hipX - 20, hipY + 16, hipX - 27 + ondSaia*0.5, hipY + 48, hipX - 27 + ondSaia, hipY + 72);
+    g.quadraticCurveTo(hipX + ondSaia*0.5, hipY + 82, hipX + 28 + ondSaia*0.7, hipY + 68);
+    g.bezierCurveTo(hipX + 27, hipY + 44, hipX + 20, hipY + 14, hipX + 13, hipY - 16);
+    g.closePath(); g.fill();
+  }
+
+  // ---- perna da frente ----
+  membro(hipX + 8, hipY - 2, 74, 64, legF + 0.05*(1-p.s), legF - kneF, masc ? 18 : 16);
+
+  // ---- quadril / tronco / peito ----
+  g.beginPath(); g.ellipse(hipX, hipY - 4, masc ? 16 : 15, 11, 0, 0, Math.PI*2); g.fill();
+  g.lineWidth = masc ? 23 : 19;
+  g.beginPath(); g.moveTo(hipX, hipY - 8); g.lineTo(shX, shY + 12); g.stroke();
+  g.beginPath(); g.ellipse(shX, shY + 12, masc ? 15 : 12, 10, lean*0.4, 0, Math.PI*2); g.fill();
+  g.lineWidth = masc ? 18 : 15;
+  g.beginPath(); g.moveTo(shX - ombro, shY + 7); g.lineTo(shX + ombro, shY + 7); g.stroke();
+
+  // ---- pescoço + cabeça ----
+  g.lineWidth = masc ? 10 : 8;
+  g.beginPath(); g.moveTo(shX, shY + 4); g.lineTo(headX, headY + 16); g.stroke();
+  g.beginPath(); g.ellipse(headX, headY, 18, 21, lean*0.35, 0, Math.PI*2); g.fill();
+  if (masc){
+    // cabelo curto: uma calota em cima da cabeça
+    g.beginPath(); g.ellipse(headX + 1, headY - 10, 18, 13, 0, 0, Math.PI*2); g.fill();
+  } else {
+    g.beginPath(); g.ellipse(headX - 9, headY - 13, 15, 12, -0.55, 0, Math.PI*2); g.fill();
+  }
+
+  // ---- braço de trás ----
+  membro(shX - ombro, shY + 6, 48, 42, armB, armB + cotov, masc ? 12.5 : 10.5, masc ? 6 : 5);
+  // ---- braço da frente ----
+  membro(shX + ombro, shY + 6, 48, 42, armF, armF + cotov, masc ? 13.5 : 11.5, masc ? 6.5 : 5.5);
+
+  g.restore();
+}
+
+/* canvas + textura da alma (redesenhada a ~30fps) */
+const cvAlma = document.createElement('canvas');
+cvAlma.width = CV_W; cvAlma.height = CV_H;
+const ctxAlma = cvAlma.getContext('2d');
+const texAlma = new THREE.CanvasTexture(cvAlma);
+texAlma.anisotropy = 2;
+
+const ALT_ALMA = 3.0, LARG_ALMA = 1.5;
+const alma = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: texAlma, transparent:true, depthWrite:false
+}));
+alma.scale.set(LARG_ALMA, ALT_ALMA, 1);
+alma.center.set(0.5, 1 - PE_CANVAS/CV_H); // âncora nos pés
+cena.add(alma);
+
+const auraAlma = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: texBrilho, color:'#fff6e2', transparent:true, opacity:0.5,
+  blending:THREE.AdditiveBlending, depthWrite:false
+}));
+auraAlma.scale.setScalar(6);
+cena.add(auraAlma);
+
+/* o vagalume-guia: uma luzinha dourada que voa na frente mostrando o caminho */
+const guia = new THREE.Sprite(new THREE.SpriteMaterial({
+  map:texBrilho, color:'#ffd98a', transparent:true, opacity:0.9,
+  blending:THREE.AdditiveBlending, depthWrite:false
+}));
+guia.scale.setScalar(1.6);
+cena.add(guia);
+const guiaPos = new THREE.Vector3(plataformas[1].x, plataformas[1].topY + 1.8, 0);
+const guiaAlvo = guiaPos.clone();
+guia.position.copy(guiaPos);
+let idxAlvo = 1;
+
+/* rastro de luz */
+const N_RASTRO = 26;
+const rastro = [];
+for (let i=0; i<N_RASTRO; i++){
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({
+    map:texBrilho, color:'#fff2da', transparent:true, opacity:0,
+    blending:THREE.AdditiveBlending, depthWrite:false
+  }));
+  s.visible = false;
+  cena.add(s);
+  rastro.push({ s, vida:0 });
+}
+let proximoRastro = 0, relogRastro = 0;
+
+/* poeira à deriva */
+const N_POEIRA = 200;
+const posPoeira = new Float32Array(N_POEIRA*3);
+for (let i=0; i<N_POEIRA; i++){
+  posPoeira[i*3]   = (Math.random()-0.5)*26;
+  posPoeira[i*3+1] = Math.random()*60;
+  posPoeira[i*3+2] = -6 + Math.random()*10;
+}
+const geoPoeira = new THREE.BufferGeometry();
+geoPoeira.setAttribute('position', new THREE.BufferAttribute(posPoeira, 3));
+const poeira = new THREE.Points(geoPoeira, new THREE.PointsMaterial({
+  color:'#cfd8ea', size:0.22, transparent:true, opacity:0.4, map:texBrilho,
+  blending:THREE.AdditiveBlending, depthWrite:false, sizeAttenuation:true
+}));
+cena.add(poeira);
+
+/* ---------- lá em cima: o campo aberto, a outra ---------- */
+const BOCA_X = plataformas[plataformas.length-1].x;
+const SOLO_CAMPO = TOPO + 0.8;
+
+const mundoAlto = new THREE.Group();
+mundoAlto.visible = false;
+cena.add(mundoAlto);
+
+const chao = new THREE.Mesh(
+  new THREE.RingGeometry(7, 320, 48, 1),
+  new THREE.MeshLambertMaterial({ color:'#d9d2c2', side:THREE.DoubleSide })
+);
+chao.rotation.x = -Math.PI/2;
+chao.position.set(BOCA_X - 4, SOLO_CAMPO, 0);
+mundoAlto.add(chao);
+
+for (let i=0; i<5; i++){
+  const colina = new THREE.Mesh(
+    new THREE.SphereGeometry(60+Math.random()*50, 24, 16),
+    new THREE.MeshLambertMaterial({ color:'#cfc6b2' })
+  );
+  const ang = (i/5)*Math.PI*2 + 0.6;
+  colina.position.set(BOCA_X + Math.cos(ang)*230, TOPO - 40 - Math.random()*25, Math.sin(ang)*230 - 60);
+  colina.scale.y = 0.5;
+  mundoAlto.add(colina);
+}
+
+const sol = new THREE.Sprite(new THREE.SpriteMaterial({
+  map:texBrilho, color:'#fff0d2', transparent:true, opacity:0.9,
+  blending:THREE.AdditiveBlending, depthWrite:false
+}));
+sol.scale.setScalar(120);
+mundoAlto.add(sol);
+
+/* a silhueta preta: ele, o que ficou vendo ela subir (mesmo rig em modo masculino, parada) */
+const cvPreta = document.createElement('canvas');
+cvPreta.width = CV_W; cvPreta.height = CV_H;
+const ctxPreta = cvPreta.getContext('2d');
+desenhaFigura(ctxPreta, { facing:-1, cor:'#181410', brilho:0, s:0, fase:0, ar:0, vy:0, lean:0, t:1.2, masc:true });
+const pretaTex = new THREE.CanvasTexture(cvPreta);
+
+const LARG_PRETA = 1.7, ALT_PRETA = 3.4;
+const preta = new THREE.Mesh(
+  new THREE.PlaneGeometry(LARG_PRETA, ALT_PRETA),
+  new THREE.MeshBasicMaterial({ map:pretaTex, transparent:true, side:THREE.DoubleSide, depthWrite:false })
+);
+const POS_PRETA = new THREE.Vector3(BOCA_X + 26, SOLO_CAMPO + ALT_PRETA*(PE_CANVAS/CV_H - 0.5), 0);
+preta.position.copy(POS_PRETA);
+mundoAlto.add(preta);
+sol.position.set(POS_PRETA.x + 6, TOPO + 12, -130);
+
+/* estrelinhas que vão nascer dentro dela */
+const dadosPreta = ctxPreta.getImageData(0, 0, CV_W, CV_H).data;
+const posEstrelas = [];
+let tentativas = 0;
+while (posEstrelas.length < 130*3 && tentativas < 30000){
+  tentativas++;
+  const px = (Math.random()*CV_W)|0, py = (Math.random()*CV_H)|0;
+  if (dadosPreta[(py*CV_W+px)*4+3] > 140){
+    posEstrelas.push((px/CV_W-0.5)*LARG_PRETA, (0.5-py/CV_H)*ALT_PRETA, 0.02);
+  }
+}
+const geoEstrelas = new THREE.BufferGeometry();
+geoEstrelas.setAttribute('position', new THREE.BufferAttribute(new Float32Array(posEstrelas), 3));
+const matEstrelas = new THREE.PointsMaterial({
+  color:'#fff8e6', size:0.19, transparent:true, opacity:0,
+  map:texBrilho, blending:THREE.AdditiveBlending, depthWrite:false
+});
+const estrelas = new THREE.Points(geoEstrelas, matEstrelas);
+preta.add(estrelas);
+
+/* ---------- estado ---------- */
+let fase = 'inicio';   // inicio | subida | saida | encontro | caminhada | fim
+const pos = new THREE.Vector3(plataformas[0].x, plataformas[0].topY, 0); // pés
+const vel = new THREE.Vector3();
+let noChao = true;
+let coyote = 0;
+let squash = 0;
+let arSuave = 0;
+let faseAndar = 0;
+let facing = 1;
+let resgate = null;
+let ultimaPedra = plataformas[0];
+let melhorPedra = plataformas[0]; // o degrau mais ALTO que ela já pisou (checkpoint)
+let tempo = 0;
+let textoAtual = -1;
+let encontroIdx = -1;
+let podeTocar = false;
+let tSaida = 0;
+let tFim = 0;
+let cartaPronta = false;
+let cartaAberta = false;
+let mostrouFinal = false;
+const GRAV = 26, V_PULO = 11.4, V_ANDA = 4.2, V_AR = 4.0;
+const camAlvo = new THREE.Vector3();
+const camOlhar = new THREE.Vector3();
+const olharSuave = new THREE.Vector3(pos.x, pos.y+2, 0);
+const ALVO_FIM = new THREE.Vector3();
+
+/* debug: nasce na plataforma mais perto de ?y= */
+if (!isNaN(DEBUG_Y)){
+  let melhor = plataformas[0];
+  for (const p of plataformas) if (Math.abs(p.topY-DEBUG_Y) < Math.abs(melhor.topY-DEBUG_Y)) melhor = p;
+  pos.set(melhor.x, melhor.topY, 0);
+  ultimaPedra = melhor;
+  melhorPedra = melhor;
+  idxAlvo = Math.min(melhor.idx + 1, plataformas.length - 1);
+}
+camera.position.set(pos.x, pos.y + 2.4, 15);
+
+/* ---------- entrada (joystick de toque / mouse / teclado) ---------- */
+const TEM_TOQUE = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+const elJoy   = document.getElementById('joy');
+const elStick = document.getElementById('joy-stick');
+const elPulo  = document.getElementById('btn-pulo');
+const joy = { x:0, y:0 };
+const teclas = {};
+
+/* joystick visível (mobile): a bolinha segue o dedo */
+let joyId = null;
+function mexeStick(t){
+  const r = elJoy.getBoundingClientRect();
+  let dx = t.clientX - (r.left + r.width/2);
+  let dy = t.clientY - (r.top + r.height/2);
+  const max = r.width * 0.42;
+  const len = Math.hypot(dx, dy);
+  if (len > max){ dx *= max/len; dy *= max/len; }
+  elStick.style.transform = `translate(${dx}px, ${dy}px)`;
+  joy.x = dx / max;
+  joy.y = dy / max;
+}
+function soltaStick(){
+  joyId = null;
+  joy.x = 0; joy.y = 0;
+  elStick.style.transform = 'translate(0px, 0px)';
+}
+elJoy.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  joyId = t.identifier;
+  mexeStick(t);
+}, { passive:false });
+elJoy.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) if (t.identifier === joyId) mexeStick(t);
+}, { passive:false });
+elJoy.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) if (t.identifier === joyId) soltaStick();
+});
+elJoy.addEventListener('touchcancel', soltaStick);
+
+/* botão de pulo (mobile) */
+elPulo.addEventListener('touchstart', e => { e.preventDefault(); pular(); }, { passive:false });
+
+/* toque fora dos controles: avança textos / abre a carta */
+const tapIni = { x:0, y:0, t:0, ok:false };
+window.addEventListener('touchstart', e => {
+  const alvo = e.target;
+  tapIni.ok = !(elJoy.contains(alvo) || elPulo.contains(alvo) || elSom.contains(alvo));
+  const t = e.changedTouches[0];
+  tapIni.x = t.clientX; tapIni.y = t.clientY; tapIni.t = performance.now();
+}, { passive:true });
+window.addEventListener('touchend', e => {
+  if (!tapIni.ok) return;
+  const t = e.changedTouches[0];
+  if (Math.hypot(t.clientX-tapIni.x, t.clientY-tapIni.y) < 14 && performance.now()-tapIni.t < 340){
+    if (fase === 'encontro' && podeTocar){
+      if (digitando) completaTexto(); else avancaEncontro();
+    }
+    else if (fase === 'fim') abreCarta();
+  }
+});
+
+/* mouse (pc): arrastar guia, clique curto age como o toque */
+let apontando = false;
+const dedoIni = { x:0, y:0, t:0 };
+let moveuMuito = false;
+if (!TEM_TOQUE){
+  window.addEventListener('mousedown', e => {
+    apontando = true; moveuMuito = false;
+    dedoIni.x = e.clientX; dedoIni.y = e.clientY; dedoIni.t = performance.now();
+  });
+  window.addEventListener('mousemove', e => {
+    if (!apontando) return;
+    const dx = e.clientX - dedoIni.x, dy = e.clientY - dedoIni.y;
+    if (Math.hypot(dx,dy) > 12) moveuMuito = true;
+    joy.x = THREE.MathUtils.clamp(dx/110, -1, 1);
+    joy.y = THREE.MathUtils.clamp(dy/110, -1, 1);
+  });
+  window.addEventListener('mouseup', () => {
+    if (apontando && !moveuMuito && (performance.now() - dedoIni.t) < 320) toque();
+    apontando = false; joy.x = 0; joy.y = 0;
+  });
+}
+window.addEventListener('keydown', e => {
+  teclas[e.key.toLowerCase()] = true;
+  if (e.key === ' ' || e.key === 'Enter') toque();
+});
+window.addEventListener('keyup', e => { teclas[e.key.toLowerCase()] = false; });
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault());
+
+function joyTeclado(){
+  let x = 0;
+  if (teclas['a'] || teclas['arrowleft'])  x -= 1;
+  if (teclas['d'] || teclas['arrowright']) x += 1;
+  return x;
+}
+
+/* toque curto: pula (subida/caminhada), avança texto (encontro), abre a carta (fim) */
+function toque(){
+  if (fase === 'subida' || fase === 'caminhada') pular();
+  else if (fase === 'encontro' && podeTocar){
+    if (digitando) completaTexto();
+    else avancaEncontro();
+  }
+  else if (fase === 'fim') abreCarta();
+}
+
+function abreCarta(){
+  if (!cartaPronta || cartaAberta) return;
+  cartaAberta = true;
+  elFim.classList.remove('mostra');
+  elTexto.classList.remove('mostra');
+  elCarta.classList.add('mostra');
+}
+
+function pular(){
+  if (resgate) return;
+  /* pular só existe onde tem física de pulo: fora disso (saída flutuando, cena
+     final, carta) o botão não faz nada — senão ela ficava presa na pose de voo */
+  if (fase !== 'subida' && fase !== 'caminhada' && fase !== 'encontro') return;
+  if (noChao || coyote > 0){
+    vel.y = V_PULO;
+    noChao = false;
+    coyote = 0;
+  }
+}
+
+/* ---------- textos com efeito de digitação ---------- */
+let digitando = null;
+let escondeTexto = null;
+let textoCorrente = { t:'', hold:0 };
+
+function mostraTexto(t, hold){
+  clearTimeout(escondeTexto);
+  clearTimeout(digitando);
+  digitando = null;
+  textoCorrente = { t, hold };
+  elTexto.textContent = '';
+  elTexto.classList.add('mostra');
+  let i = 0;
+  const passo = () => {
+    i++;
+    elTexto.textContent = t.slice(0, i);
+    if (i < t.length){
+      digitando = setTimeout(passo, 26);
+    } else {
+      digitando = null;
+      if (hold) escondeTexto = setTimeout(() => elTexto.classList.remove('mostra'), hold*1000);
+    }
+  };
+  passo();
+}
+function completaTexto(){
+  clearTimeout(digitando);
+  digitando = null;
+  elTexto.textContent = textoCorrente.t;
+  if (textoCorrente.hold) escondeTexto = setTimeout(() => elTexto.classList.remove('mostra'), textoCorrente.hold*1000);
+}
+function mostraDica(t){
+  elDica.innerText = t;
+  elDica.classList.add('mostra');
+}
+function escondeDica(){ elDica.classList.remove('mostra'); }
+
+/* ---------- som ---------- */
+let somLigado = true;
+elSom.addEventListener('click', e => {
+  e.stopPropagation();
+  somLigado = !somLigado;
+  if (somLigado){ musica.play().catch(()=>{}); elSom.innerHTML = '&#9834;'; }
+  else { musica.pause(); elSom.innerHTML = '&#215;'; }
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && somLigado && fase !== 'inicio') musica.play().catch(()=>{});
+});
+
+/* ---------- começar ---------- */
+document.getElementById('btn-subir').addEventListener('click', () => {
+  musica.play().catch(()=>{});
+  elInicio.classList.add('some');
+  elSom.classList.add('mostra');
+  if (TEM_TOQUE) document.body.classList.add('toque-ativo');
+  fase = 'subida';
+  mostraDica(TEM_TOQUE ? DICA_SUBIDA_TOQUE : DICA_SUBIDA_PC);
+  setTimeout(escondeDica, 9000);
+  if (DEBUG_FASE === 'cima'){
+    pos.set(BOCA_X, TOPO + 4, 0);
+    vel.set(0, 0, 0);
+    fase = 'saida'; tSaida = 0;
+  }
+});
+
+/* ---------- fases ---------- */
+function avancaEncontro(){
+  encontroIdx++;
+  if (encontroIdx < TEXTOS_ENCONTRO.length){
+    mostraTexto(TEXTOS_ENCONTRO[encontroIdx]);
+    if (encontroIdx === TEXTOS_ENCONTRO.length - 1){
+      setTimeout(() => {
+        fase = 'caminhada';
+        mostraDica(DICA_CAMINHAR);
+        elDica.classList.add('escuro');
+      }, 1500);
+      escondeDica();
+    }
+  }
+}
+
+function chegouNela(){
+  fase = 'fim';
+  tFim = 0;
+  /* aterra ela na hora: se chegou nele no meio dum pulo, não pode ficar
+     pendurada na pose de voo (a fase fim não roda gravidade) */
+  noChao = true;
+  vel.set(0, 0, 0);
+  pos.y = SOLO_CAMPO;
+  ALVO_FIM.set(POS_PRETA.x - 2.3, SOLO_CAMPO, 0);
+  elTexto.classList.remove('mostra');
+  escondeDica();
+}
+
+/* gancho de teste (só com ?y= ou ?fase= na url) */
+if (!isNaN(DEBUG_Y) || DEBUG_FASE){
+  window.__teste = {
+    pos, vel, plataformas,
+    pular,
+    avancar: () => { podeTocar = true; if (digitando) completaTexto(); else avancaEncontro(); },
+    andar: () => { fase = 'caminhada'; },
+    chegar: () => { pos.set(POS_PRETA.x - 1.8, SOLO_CAMPO, 0); },
+    tp: (y) => {
+      let m = plataformas[0];
+      for (const p of plataformas) if (Math.abs(p.topY-y) < Math.abs(m.topY-y)) m = p;
+      pos.set(m.x, m.topY, 0); vel.set(0,0,0); ultimaPedra = m; melhorPedra = m;
+    },
+    fase: () => fase
+  };
+}
+
+/* ---------- física 2.5D ---------- */
+function plataformaSob(px, py, folga){
+  for (const p of plataformas){
+    if (Math.abs(p.topY - py) > 1.0) continue;
+    if (Math.abs(px - p.x) <= p.meia + folga) return p;
+  }
+  return null;
+}
+
+/* ---------- laço principal ---------- */
+const relogio = new THREE.Clock();
+let relogDesenho = 1;
+let pulsoAntes = -1;
+const corPulso = new THREE.Color();
+
+function passo(){
+  requestAnimationFrame(passo);
+  const dt = Math.min(relogio.getDelta(), 0.05);
+  tempo += dt;
+
+  const jx = THREE.MathUtils.clamp(joy.x + joyTeclado(), -1, 1);
+
+  /* velocidade horizontal (um eixo só, sensibilidade mansa) */
+  const vMax = noChao ? V_ANDA : V_AR;
+  const acel = noChao ? 10 : 6;
+  vel.x = THREE.MathUtils.lerp(vel.x, jx * vMax, 1 - Math.pow(0.5, acel*dt));
+
+  if (fase === 'subida'){
+    if (resgate){
+      /* caiu longe demais: a luz devolve ela pra última pedra */
+      pos.lerp(resgate, 1 - Math.pow(0.08, dt));
+      vel.set(0, 0, 0);
+      if (pos.distanceTo(resgate) < 0.25){
+        pos.copy(resgate);
+        resgate = null;
+        noChao = true;
+      }
+    } else {
+      const peAntes = pos.y;
+      vel.y -= GRAV * dt;
+      pos.x += vel.x * dt;
+      pos.y += vel.y * dt;
+
+      if (noChao){
+        const p = plataformaSob(pos.x, pos.y, 0.45);
+        if (p){
+          pos.y = p.topY; vel.y = 0; ultimaPedra = p; coyote = 0.2;
+          if (p.topY > melhorPedra.topY) melhorPedra = p;
+          idxAlvo = Math.min(p.idx + 1, plataformas.length - 1);
+        }
+        else { noChao = false; }
+      } else {
+        coyote = Math.max(0, coyote - dt);
+        if (vel.y <= 0){
+          for (const p of plataformas){
+            if (peAntes < p.topY - 0.02 || pos.y > p.topY) continue;
+            if (Math.abs(pos.x - p.x) <= p.meia + 0.35){
+              pos.y = p.topY; vel.y = 0; noChao = true; squash = 0.16;
+              ultimaPedra = p; coyote = 0.2;
+              if (p.topY > melhorPedra.topY){
+                melhorPedra = p;
+              } else if (p.topY < melhorPedra.topY - 0.5){
+                /* caiu num degrau de baixo: a luz devolve pro mais alto que ela já pisou */
+                resgate = new THREE.Vector3(melhorPedra.x, melhorPedra.topY, 0);
+              }
+              idxAlvo = Math.min(p.idx + 1, plataformas.length - 1);
+              break;
+            }
+          }
+        }
+        /* errou o pulo e tá despencando: devolve logo pro degrau mais avançado,
+           sem deixar ela cair um monte de degrau */
+        if (!noChao && vel.y < 0 && pos.y < melhorPedra.topY - 3.5){
+          resgate = new THREE.Vector3(melhorPedra.x, melhorPedra.topY, 0);
+        }
+      }
+
+      /* fica dentro do poço */
+      pos.x = THREE.MathUtils.clamp(pos.x, -9, 9);
+    }
+
+    /* textos da subida: um por vez, e o próximo espera o atual terminar de ser lido */
+    if (textoAtual + 1 < TEXTOS_SUBIDA.length && pos.y >= TEXTOS_SUBIDA[textoAtual+1].y && noChao
+        && !elTexto.classList.contains('mostra')){
+      textoAtual++;
+      const t = TEXTOS_SUBIDA[textoAtual].t;
+      mostraTexto(t, 3 + t.length*0.062); // tempo de leitura proporcional ao texto
+    }
+
+    /* pisou na última pedra: a luz levanta ela pra fora */
+    if (noChao && pos.y >= TOPO - 0.5){
+      fase = 'saida';
+      tSaida = 0;
+      elTexto.classList.remove('mostra');
+    }
+  }
+
+  else if (fase === 'saida'){
+    tSaida += dt;
+    const alto = new THREE.Vector3(BOCA_X, TOPO + 7.5, 0);
+    const alvo = new THREE.Vector3(BOCA_X + 7, SOLO_CAMPO, 0);
+    const meta = (tSaida < 1.8) ? alto : alvo;
+    pos.lerp(meta, 1 - Math.pow(0.3, dt));
+    vel.set(0, 0, 0);
+    if (tSaida > 4.2){
+      pos.y = SOLO_CAMPO;
+      noChao = true;
+      fase = 'encontro';
+      podeTocar = true;
+      encontroIdx = -1;
+      avancaEncontro();
+      setTimeout(() => { mostraDica(DICA_TOQUE); elDica.classList.add('escuro'); }, 2600);
+    }
+  }
+
+  else if (fase === 'caminhada' || fase === 'encontro'){
+    if (fase === 'caminhada'){
+      pos.x += vel.x * dt;
+    }
+    /* gravidade simples no campo (dá até pra pular) */
+    if (!noChao || pos.y > SOLO_CAMPO + 0.01){
+      vel.y -= GRAV * dt;
+      pos.y += vel.y * dt;
+      if (pos.y <= SOLO_CAMPO){ pos.y = SOLO_CAMPO; vel.y = 0; if (!noChao) squash = 0.14; noChao = true; }
+      else noChao = false;
+    }
+    pos.x = THREE.MathUtils.clamp(pos.x, BOCA_X + 3, POS_PRETA.x + 5);
+    if (fase === 'caminhada' && Math.abs(pos.x - POS_PRETA.x) < 2.7) chegouNela();
+  }
+
+  else if (fase === 'fim'){
+    tFim += dt;
+    pos.lerp(ALVO_FIM, 1 - Math.pow(0.25, dt));
+    matEstrelas.opacity = Math.min(1, tFim/3.5) * (0.75 + 0.25*Math.sin(tempo*2.2));
+    auraAlma.material.opacity = THREE.MathUtils.lerp(auraAlma.material.opacity, 0.28, 1-Math.pow(0.3, dt));
+    if (tFim > 2.2 && !mostrouFinal){
+      mostrouFinal = true;
+      elTexto.classList.add('escuro');
+      mostraTexto(TEXTO_FINAL);
+    }
+    if (tFim > LEITURA_FINAL && !cartaAberta && !cartaPronta){
+      elTexto.classList.remove('mostra');
+      elFim.classList.add('mostra');
+      cartaPronta = true;
+    }
+  }
+
+  /* ------- animação da figura ------- */
+  if (vel.x > 0.6) facing = 1;
+  else if (vel.x < -0.6) facing = -1;
+
+  const velH = Math.abs(vel.x);
+  const s01 = THREE.MathUtils.clamp(velH / V_ANDA, 0, 1);
+  faseAndar += velH * dt * 2.6;
+  const arAlvo = (fase === 'saida') ? 0.55 : (noChao ? 0 : 1);
+  arSuave = THREE.MathUtils.lerp(arSuave, arAlvo, 1 - Math.pow(0.5, 8*dt));
+  squash = Math.max(0, squash - dt);
+
+  relogDesenho += dt;
+  if (relogDesenho > 1/30){
+    relogDesenho = 0;
+    desenhaFigura(ctxAlma, {
+      facing,
+      cor:'#ffffff', brilho:7,
+      s: s01 * (1 - arSuave),
+      fase: faseAndar,
+      ar: arSuave,
+      vy: vel.y,
+      lean: THREE.MathUtils.clamp(vel.x / V_ANDA, -1, 1) * 0.16 * facing,
+      t: tempo
+    });
+    texAlma.needsUpdate = true;
+  }
+
+  const esmaga = (squash > 0) ? 0.92 : 1;
+  alma.scale.set(LARG_ALMA * (2-esmaga), ALT_ALMA * esmaga, 1);
+  alma.position.set(pos.x, pos.y + 0.02, 1.35);
+  auraAlma.position.set(pos.x, pos.y + 1.4, 1.35);
+  luzAlma.position.set(pos.x, pos.y + 1.8, 3);
+  auraAlma.material.opacity = (fase==='fim') ? auraAlma.material.opacity
+    : 0.42 + 0.10*Math.sin(tempo*2.6);
+
+  /* rastro */
+  relogRastro += dt;
+  if (relogRastro > 0.12 && fase !== 'inicio' && (velH > 1 || !noChao)){
+    relogRastro = 0;
+    const r = rastro[proximoRastro];
+    proximoRastro = (proximoRastro+1) % N_RASTRO;
+    r.vida = 1;
+    r.s.visible = true;
+    r.s.position.set(pos.x+(Math.random()-0.5)*0.6, pos.y+0.3+(Math.random()-0.5)*0.4, 1.3+(Math.random()-0.5)*0.5);
+  }
+  for (const r of rastro){
+    if (!r.s.visible) continue;
+    r.vida -= dt/1.3;
+    if (r.vida <= 0){ r.s.visible = false; continue; }
+    r.s.position.y -= dt*0.5;
+    r.s.material.opacity = r.vida*0.3;
+    r.s.scale.setScalar(1.0 + (1-r.vida)*1.8);
+  }
+
+  /* ------- o vagalume-guia mostra o caminho ------- */
+  if (fase === 'subida'){
+    const pAlvo = plataformas[idxAlvo];
+    guiaAlvo.set(pAlvo.x, pAlvo.topY + 1.8, 1.4);
+  } else if (fase === 'saida' || fase === 'encontro' || fase === 'caminhada'){
+    guiaAlvo.set(POS_PRETA.x, SOLO_CAMPO + 3.6, 1.4);
+  }
+  guiaPos.lerp(guiaAlvo, 1 - Math.pow(0.12, dt));
+  guia.position.set(
+    guiaPos.x + Math.sin(tempo*2.1)*0.3,
+    guiaPos.y + Math.sin(tempo*3.3)*0.25,
+    guiaPos.z + Math.cos(tempo*1.7)*0.3
+  );
+  if (fase === 'fim'){
+    guia.material.opacity = Math.max(0, guia.material.opacity - dt*0.5);
+  } else {
+    guia.material.opacity = 0.62 + 0.28*Math.sin(tempo*4.2);
+  }
+
+  /* a pedra-alvo acende dourada, pulsando devagar */
+  if (fase === 'subida'){
+    if (pulsoAntes !== idxAlvo && pulsoAntes >= 0){
+      colunas.setColorAt(pulsoAntes, corColunaBase[pulsoAntes]);
+    }
+    const pp = 0.72 + 0.28*Math.sin(tempo*3.0);
+    corPulso.setRGB(0.42*pp, 0.36*pp, 0.22*pp);
+    colunas.setColorAt(idxAlvo, corPulso);
+    colunas.instanceColor.needsUpdate = true;
+    pulsoAntes = idxAlvo;
+  } else if (pulsoAntes >= 0){
+    colunas.setColorAt(pulsoAntes, corColunaBase[pulsoAntes]);
+    colunas.instanceColor.needsUpdate = true;
+    pulsoAntes = -1;
+  }
+
+  /* ------- poeira acompanha a altura ------- */
+  const attr = geoPoeira.attributes.position;
+  for (let i=0; i<N_POEIRA; i++){
+    let py = attr.array[i*3+1];
+    py += dt*0.25;
+    if (py < pos.y-30) py += 60;
+    if (py > pos.y+30) py -= 60;
+    attr.array[i*3+1] = py;
+  }
+  attr.needsUpdate = true;
+
+  /* ------- cristais piscam perto dela ------- */
+  const corC = new THREE.Color();
+  for (let i=0; i<N_CRISTAIS; i++){
+    const f = faseCristal[i];
+    const perto = THREE.MathUtils.clamp(1 - Math.abs(f.y - pos.y)/14, 0, 1);
+    const pulso = 0.5 + 0.5*Math.sin(tempo*2 + f.fase);
+    const v = 0.08 + perto*pulso*0.9;
+    corC.setRGB(v, v*0.97, v*0.88);
+    cristais.setColorAt(i, corC);
+  }
+  cristais.instanceColor.needsUpdate = true;
+
+  /* ------- clareando perto do topo / lá em cima ------- */
+  const claro = THREE.MathUtils.smoothstep(pos.y, TOPO-22, TOPO+2);
+  cena.background.copy(COR_NOITE).lerp(COR_DIA, claro);
+  cena.fog.color.copy(cena.background);
+  cena.fog.density = THREE.MathUtils.lerp(0.03, 0.006, claro);
+  luzDia.intensity = claro * 1.4;
+  luzAmbiente.intensity = 0.35 + claro*0.55;
+  luzAlma.intensity = THREE.MathUtils.lerp(26, 12, claro);
+  /* o campo só aparece quando a luz levanta ela pra fora: durante a subida ele
+     ficava na frente da câmera perto do topo e tapava os últimos degraus */
+  if (!mundoAlto.visible && fase !== 'subida' && fase !== 'inicio') mundoAlto.visible = true;
+  if (claro > 0.4){
+    elTexto.classList.add('escuro');
+    elDica.classList.add('escuro');
+  } else {
+    elTexto.classList.remove('escuro');
+    elDica.classList.remove('escuro');
+  }
+
+  /* (a preta encara a câmera: o plano já nasce de frente pra visão lateral) */
+
+  /* ------- câmera (de ladinho, acompanha ela) -------
+     a mira fica BEM acima dela de propósito: joga a figura pra metade de BAIXO
+     da tela, longe do cartão de texto que mora no topo (nada tapa a personagem) */
+  if (fase === 'subida' || fase === 'saida'){
+    /* enquadra ela E a próxima pedra */
+    const xAlvo = (fase === 'subida') ? plataformas[idxAlvo].x : pos.x;
+    const xCam = pos.x*0.62 + xAlvo*0.38;
+    camAlvo.set(xCam, pos.y + 3.6, 11.5);
+    camOlhar.set(xCam, pos.y + 3.1, 0);
+  } else if (fase === 'fim'){
+    camAlvo.set(POS_PRETA.x - 1.2, SOLO_CAMPO + 4.8, 11.5);
+    camOlhar.set(POS_PRETA.x - 1.2, SOLO_CAMPO + 2.9, 0);
+  } else {
+    /* encontro / caminhada: ela à esquerda, caminho pra direita */
+    camAlvo.set(pos.x + 1.8, pos.y + 4.8, 14);
+    camOlhar.set(pos.x + 1.8, pos.y + 2.9, 0);
+  }
+  camera.position.lerp(camAlvo, 1 - Math.pow(0.02, dt));
+  olharSuave.lerp(camOlhar, 1 - Math.pow(0.02, dt));
+  camera.lookAt(olharSuave);
+
+  renderer.render(cena, camera);
+}
+passo();
+</script>
+</body>
+</html>
